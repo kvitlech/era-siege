@@ -1,6 +1,6 @@
 // Era Siege service worker: network-first with a cached fallback, so the
 // game (and vs AI mode) still loads when you're offline.
-const CACHE = 'era-siege-v1';
+const CACHE = 'era-siege-v2';
 const SHELL = ['./', 'index.html', 'css/style.css', 'shared/sim.js', 'shared/ai.js', 'js/audio.js', 'js/art.js', 'js/game.js', 'js/main.js', 'manifest.webmanifest', 'icons/icon-192.png', '/socket.io/socket.io.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
