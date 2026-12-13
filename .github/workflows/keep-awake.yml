@@ -1,0 +1,21 @@
+# Keeps the free Render instance awake by pinging it every 10 minutes.
+# GitHub may delay scheduled runs, so this is best effort.
+name: keep-awake
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the game server
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL || 'https://era-siege.onrender.com' }}
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 60 "$RENDER_URL/ping"; then echo; echo "awake"; exit 0; fi
+            sleep 20
+          done
+          echo "ping failed (the server may be redeploying)"; exit 0

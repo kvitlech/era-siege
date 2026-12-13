@@ -1,0 +1,20 @@
+{
+  "name": "era-siege",
+  "version": "1.0.0",
+  "description": "Era Siege — an original real-time multiplayer lane strategy game across five ages.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tools/test-match.js",
+    "balance": "node tools/balance.js 20 normal normal"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}

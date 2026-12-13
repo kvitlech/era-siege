@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Era Siege</title>
+<meta name="description" content="Era Siege — a real-time lane strategy game across five ages. Play online or against the AI.">
+<meta name="theme-color" content="#1b1410">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen">
+    <div class="card">
+      <h1 class="logo">ERA<span>SIEGE</span></h1>
+      <p class="tag">Five ages. One lane. Hold the line.</p>
+      <label class="name">Your name <input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Player"></label>
+      <div class="cols">
+        <div class="panel">
+          <h2>Online</h2>
+          <button id="btnQuick" class="big">⚡ Quick match</button>
+          <button id="btnCreate">Create room</button>
+          <div class="join"><input id="codeInput" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="btnJoin">Join</button></div>
+          <p id="netStatus" class="small">Connecting…</p>
+        </div>
+        <div class="panel">
+          <h2>Vs AI</h2>
+          <div class="diff">
+            <button data-diff="easy">Easy</button>
+            <button data-diff="normal" class="big">Normal</button>
+            <button data-diff="hard">Hard</button>
+          </div>
+          <p class="small">Plays right here in your browser — no connection needed.</p>
+        </div>
+      </div>
+      <div class="row"><button id="btnHow" class="ghost">How to play</button><button id="btnSettings" class="ghost">Sound settings</button></div>
+      <p id="lobbyMsg" class="msg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- WAITING FOR OPPONENT -->
+  <section id="waiting" class="screen hidden">
+    <div class="card narrow">
+      <h2 id="waitTitle">Room created</h2>
+      <p class="small" id="waitSub">Share this code with your opponent:</p>
+      <div id="roomCode" class="code">-----</div>
+      <div class="row"><button id="btnCopy">Copy invite link</button><button id="btnCancelWait" class="ghost">Cancel</button></div>
+      <p class="small dots">Waiting for opponent</p>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <canvas id="gameCanvas"></canvas>
+    <div id="hudTop">
+      <div class="pl me"><div id="myName" class="pn">You</div><div id="myAge" class="pa">Stone Age</div></div>
+      <div class="bars">
+        <div id="myHp" class="hpbar mine"><div class="fill"></div><span></span></div>
+        <div id="clock" class="clock">0:00</div>
+        <div id="foeHp" class="hpbar foe"><div class="fill"></div><span></span></div>
+      </div>
+      <div class="pl foe"><div id="foeName" class="pn">Enemy</div><div id="foeAge" class="pa">Stone Age</div></div>
+      <div class="tb">
+        <button id="btnChat" title="Chat [Enter]" aria-label="Chat">💬</button>
+        <button id="btnMute" title="Mute [M]" aria-label="Mute">🔊</button>
+        <button id="btnMenu" title="Menu [Esc]" aria-label="Menu">☰</button>
+      </div>
+    </div>
+
+    <div id="hudBottom">
+      <div class="res">
+        <div class="gold"><i class="coin"></i><b id="gold">0</b></div>
+        <div class="xp"><div class="xpbar"><div id="xpFill" class="fill"></div></div><span id="xpText">0 XP</span></div>
+        <button id="btnEvolve" disabled title="Evolve [E]"><span class="evname">Evolve</span></button>
+      </div>
+      <div class="units">
+        <button class="ubtn" data-k="0"><span class="uicon"></span><span class="uname"></span><span class="meta"><b class="cost"></b><i class="utime"></i></span><kbd>1</kbd></button>
+        <button class="ubtn" data-k="1"><span class="uicon"></span><span class="uname"></span><span class="meta"><b class="cost"></b><i class="utime"></i></span><kbd>2</kbd></button>
+        <button class="ubtn" data-k="2"><span class="uicon"></span><span class="uname"></span><span class="meta"><b class="cost"></b><i class="utime"></i></span><kbd>3</kbd></button>
+      </div>
+      <div id="queue" class="queue" title="Training queue (max 5)">
+        <div class="qrow"><div class="qs"></div><div class="qs"></div><div class="qs"></div><div class="qs"></div><div class="qs"></div></div>
+        <div class="qbar"><div id="qFill" class="fill"></div></div>
+      </div>
+      <div class="turrets">
+        <button class="tslot" data-slot="0"><span class="ticon">+</span><span class="tlabel">Empty</span><span class="tcost"></span><kbd>Z</kbd></button>
+        <button class="tslot" data-slot="1"><span class="ticon">+</span><span class="tlabel">Empty</span><span class="tcost"></span><kbd>X</kbd></button>
+        <button class="tslot" data-slot="2"><span class="ticon">+</span><span class="tlabel">Empty</span><span class="tcost"></span><kbd>C</kbd></button>
+      </div>
+      <button id="btnSpecial"><span class="sname">Special</span><span class="scd">45s</span><kbd>Q</kbd></button>
+    </div>
+
+    <div id="chatLog" aria-live="polite"></div>
+    <div id="chatBox" class="hidden">
+      <form id="chatForm"><input id="chatInput" maxlength="140" placeholder="Say something… (Enter to send)" autocomplete="off"></form>
+      <div class="emotes">
+        <button data-emote="gg">👍 GG</button><button data-emote="lol">😂</button><button data-emote="wow">😮</button>
+        <button data-emote="attack">⚔️</button><button data-emote="defend">🛡️</button><button data-emote="hi">👋</button>
+      </div>
+    </div>
+    <div id="banner"></div>
+    <div id="turretMenu" class="hidden"></div>
+    <div id="overlay" class="hidden"><div class="ovc"><h2 id="ovTitle"></h2><p id="ovSub"></p><div id="ovStats"></div><div id="ovBtns" class="row"></div></div></div>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal" class="hidden" role="dialog" aria-modal="true">
+    <div class="card narrow">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="row" id="modalBtns"></div>
+    </div>
+  </div>
+
+  <template id="tplSettings">
+    <div class="settings">
+      <label>Music <input type="range" id="volMusic" min="0" max="1" step="0.05"></label>
+      <label>Sound effects <input type="range" id="volSfx" min="0" max="1" step="0.05"></label>
+      <label class="chk"><input type="checkbox" id="chkMute"> Mute everything</label>
+      <p class="small" id="musicInfo"></p>
+    </div>
+  </template>
+
+  <template id="tplHow">
+    <div class="how">
+      <p>Two bases, one lane. Train units to march on the enemy base and destroy it before they destroy yours.</p>
+      <ul>
+        <li><b>Gold</b> trickles in and comes from kills. Spend it on units and turrets.</li>
+        <li><b>XP</b> comes from kills and damage. Spend it to <b>evolve</b>: Stone Age → Medieval → Renaissance → Modern → Future. Each age brings new units, turrets, a special and a tougher base.</li>
+        <li>Every age has a <b>melee</b>, a <b>ranged</b> and a <b>heavy</b> unit. Up to 5 can wait in the training queue.</li>
+        <li>Three <b>turret</b> slots on your base: buy, upgrade to your current age, or sell for half.</li>
+        <li>Your <b>special</b> hits the enemy army hard but has a long cooldown.</li>
+        <li>From 11:00 the <b>Siege Storm</b> crumbles both bases — fastest for whoever is being pushed back.</li>
+      </ul>
+      <table class="keys">
+        <tr><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></td><td>Train melee / ranged / heavy</td></tr>
+        <tr><td><kbd>E</kbd></td><td>Evolve</td></tr>
+        <tr><td><kbd>Q</kbd></td><td>Special ability</td></tr>
+        <tr><td><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd></td><td>Buy / upgrade turret slot (Shift sells)</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Chat</td></tr>
+        <tr><td><kbd>M</kbd></td><td>Mute</td></tr>
+      </table>
+    </div>
+  </template>
+
+  <div id="rotate"><div>↻</div><p>Turn your device sideways to play</p></div>
+</div>
+
+<script src="/socket.io/socket.io.js" onerror="window.io=undefined"></script>
+<script src="shared/sim.js"></script>
+<script src="shared/ai.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
