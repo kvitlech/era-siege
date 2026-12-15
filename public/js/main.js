@@ -135,6 +135,7 @@
       },
     });
     cur = Object.assign({ mode, view, side, names }, extra || {});
+    $('btnSpeed').classList.toggle('hidden', mode !== 'ai');
     return cur;
   }
 
@@ -203,12 +204,16 @@
     const bot = new AI.Bot(1, diff, (Math.random() * 1e9) | 0);
     const label = diff[0].toUpperCase() + diff.slice(1);
     const g = enterGame('ai', 0, [myName(), 'AI · ' + label]);
-    const ai = { sim, bot, diff, pending: [], timer: null, paused: true, stopped: false, next: 0 };
+    let speed = 1;
+    try { speed = localStorage.getItem('eraSiege.speed') === '2' ? 2 : 1; } catch (e) { /* ignore */ }
+    const ai = { sim, bot, diff, pending: [], timer: null, paused: true, stopped: false, next: 0, speed };
     g.ai = ai;
+    g.view.setSpeed(speed);
+    syncSpeed();
     g.view.push(sim.snapshot([]));
-    const TICK = 1000 / S.TICK_RATE;
     function loop() {
       if (ai.stopped) return;
+      const TICK = 1000 / S.TICK_RATE / ai.speed;
       const now = performance.now();
       if (ai.paused || document.hidden || !$('modal').classList.contains('hidden')) { ai.next = now + TICK; ai.timer = setTimeout(loop, 100); return; }
       let n = 0;
@@ -231,6 +236,23 @@
     countdown(3, () => { ai.paused = false; ai.next = performance.now(); });
     loop();
   }
+  function syncSpeed() {
+    const sp = cur && cur.ai ? cur.ai.speed : 1;
+    $('btnSpeed').textContent = sp + '×';
+    $('btnSpeed').classList.toggle('fast', sp === 2);
+  }
+  function toggleSpeed() {
+    if (!cur || !cur.ai) return;
+    const ai = cur.ai;
+    ai.speed = ai.speed === 2 ? 1 : 2;
+    ai.next = performance.now();
+    cur.view.setSpeed(ai.speed);
+    try { localStorage.setItem('eraSiege.speed', String(ai.speed)); } catch (e) { /* ignore */ }
+    syncSpeed();
+    AU.sfx.click();
+    cur.view.banner(ai.speed === 2 ? 'Speed 2×' : 'Speed 1×', ai.speed === 2 ? 'Everything runs twice as fast.' : 'Back to normal speed.');
+  }
+  $('btnSpeed').addEventListener('click', toggleSpeed);
   document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => startAI(b.dataset.diff)));
   document.addEventListener('visibilitychange', () => {
     if (cur && cur.mode === 'ai' && document.hidden) cur.view.banner('Paused', 'The AI waits while this tab is hidden.');
@@ -389,6 +411,7 @@
     if (e.key === 'Escape') { if (!$('modal').classList.contains('hidden')) closeModal(); else if (screen === 'game') openMenu(); }
     else if (screen === 'game' && e.key === 'Enter') { e.preventDefault(); openChat(); }
     else if (e.key.toLowerCase() === 'm' && screen === 'game') { AU.unlock(); AU.toggleMute(); syncMute(); }
+    else if (e.key.toLowerCase() === 'f' && screen === 'game') toggleSpeed();
   });
 
   // ---------- offline support ----------

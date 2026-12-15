@@ -39,6 +39,7 @@
       this.running = true;
       this.hudDirty = 0;
       this.cam = VIEW_L;
+      this.speed = 1;   // vs AI can run at 2x
       this.keys = new Set();
       this.layout();
       this._resize = () => this.layout();
@@ -115,9 +116,11 @@
       this._unptr = () => { cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); cv.removeEventListener('wheel', wheel); };
     }
 
+    setSpeed(sp) { this.speed = sp; this.offset = null; }
+
     // ---------- snapshots ----------
     push(snap) {
-      const now = performance.now();
+      const now = performance.now() * this.speed;
       const sample = snap.t * TICK_MS - now;
       if (this.offset === null || sample < this.offset - 400) this.offset = sample;
       else this.offset += (sample - this.offset) * (sample > this.offset ? 0.5 : 0.05);
@@ -131,7 +134,7 @@
     reset(snap) { this.snaps = []; this.offset = null; this.processed = -1; this.anim.clear(); this.fx = []; if (snap) this.push(snap); }
     renderTick(now) {
       if (!this.latest) return 0;
-      let rt = (now + this.offset - INTERP_MS) / TICK_MS;
+      let rt = (now * this.speed + this.offset - INTERP_MS) / TICK_MS;
       if (rt > this.latest.t) rt = this.latest.t;
       if (rt < this.snaps[0].t) rt = this.snaps[0].t;
       return rt;
@@ -166,7 +169,7 @@
           if (best) this.animOf(best[0]).atk = now;
           const st = A.shotStyle(type), age = Math.floor(type / 3), hy = (type % 3 === 2 ? -26 : -32) * U;
           if (st) {
-            this.fx.push({ k: 'proj', p: st.p, x0: ux + S.DIR[side] * 18, y0: hy, x1: tx, y1: -28, t0: now, life: st.t * 1000, arc: st.arc, side, boom: st.boom, age });
+            this.fx.push({ k: 'proj', p: st.p, x0: ux + S.DIR[side] * 18, y0: hy, x1: tx, y1: -28, t0: now, life: st.t * 1000 / this.speed, arc: st.arc, side, boom: st.boom, age });
             if (st.flash) this.fx.push({ k: 'flash', x: ux + S.DIR[side] * 30, y: hy, t0: now, life: 80 });
             if (sfx) sfx.shoot(age);
           } else {
@@ -179,7 +182,7 @@
           const [, side, slot, ttype, tx] = e;
           this.tKick[side][slot] = now;
           const st = A.shotStyle(100 + ttype), p = this.turretPos(side, slot);
-          this.fx.push({ k: 'proj', p: st.p, x0: p.x + S.DIR[side] * 20, y0: p.y - 14, x1: tx, y1: -26, t0: now, life: st.t * 1000 + Math.abs(tx - p.x) * 0.35, arc: st.arc, side, boom: st.boom, age: Math.floor(ttype / 3) });
+          this.fx.push({ k: 'proj', p: st.p, x0: p.x + S.DIR[side] * 20, y0: p.y - 14, x1: tx, y1: -26, t0: now, life: (st.t * 1000 + Math.abs(tx - p.x) * 0.35) / this.speed, arc: st.arc, side, boom: st.boom, age: Math.floor(ttype / 3) });
           if (st.flash) this.fx.push({ k: 'flash', x: p.x + S.DIR[side] * 30, y: p.y - 14, t0: now, life: 80 });
           if (sfx) sfx.shoot(Math.floor(ttype / 3));
           break;

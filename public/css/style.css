@@ -67,6 +67,8 @@ kbd { font: bold 10px var(--font); background: rgba(0, 0, 0, 0.45); border: 1px 
 @keyframes pulse { to { color: #ffd0a0; transform: scale(1.08); } }
 .tb { display: flex; gap: 6px; }
 .tb button { padding: 6px 9px; font-size: 16px; background: rgba(0, 0, 0, 0.45); }
+#btnSpeed { min-width: 46px; font-weight: 900; }
+#btnSpeed.fast { background: linear-gradient(#ffb04a, #c86a14); border-color: #ffe0a0; text-shadow: 0 1px 0 rgba(0,0,0,0.5); }
 
 #hudBottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: stretch; justify-content: center; padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(20, 14, 10, 0.75), rgba(20, 14, 10, 0.95)); border-top: 3px solid var(--age); }
 #hudBottom > * { flex: 0 0 auto; }

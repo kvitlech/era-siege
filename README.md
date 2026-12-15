@@ -42,6 +42,7 @@ Endpoints: `GET /healthz` (JSON status for Render), `GET /ping` (plain `ok` for 
 | `Z` `X` `C` `V` | Open turret spot 1–4 (build, unlock or sell) |
 | `←` `→` or `A` `D` | Scroll the battlefield (you can also drag it or click the minimap) |
 | `Enter` | Chat (quick emotes are in the chat box) |
+| `F` | Toggle 1× / 2× game speed (vs AI only) |
 | `M` | Mute |
 | `Esc` | Menu (pauses vs AI) |
 
