@@ -76,6 +76,7 @@ function client(name) {
 
     // inputs are validated: spam evolve with no XP does nothing
     A.emit('input', { t: 'evolve' }); A.emit('input', { t: 'hack', k: 99 });
+    A.emit('input', { t: 'turret', slot: 3, a: 'buy', k: 0 });   // locked spot: must be ignored
 
     // --- reconnect mid-match ---
     await sleep(15000 / SCALE * 4);   // a minute of game time
@@ -107,6 +108,8 @@ function client(name) {
     ok('match finished for both clients with the same result', oA.winner === oB.winner && oA.winner >= 0, `winner side ${oA.winner} by ${oA.reason} after ${mins} game-min`);
     ok('match length within 4–16 game minutes', oA.time >= 240 && oA.time <= 16 * 60, mins + ' min');
     ok('final snapshot reports game over', A.last && A.last.o && A.last.o[0] === oA.winner);
+    const fin = A.last.p;
+    ok('turret spots unlocked / turrets built', fin.some(p => p.sl > 1) && fin.some(p => p.tu.some(t => t >= 0)), fin.map(p => `spots ${p.sl}, turrets ${p.tu.join(',')}`).join(' | '));
     ok('both players evolved during the match', oA.stats.every(s => s.age >= 2), oA.stats.map(s => S.AGES[s.age]).join(' / '));
     ok('clients sent inputs', A.inputs > 50 && B2.inputs > 20, `${A.inputs} / ${B2.inputs}`);
 

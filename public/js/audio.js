@@ -13,6 +13,33 @@
   const fileTracks = [null, null, null, null, null];   // HTMLAudioElement per age if provided
   let filesChecked = false;
 
+  // ---------- player's own music file (stays in this browser, IndexedDB) ----------
+  let userEl = null, userName = '';
+  function idb(mode, fn) {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('no indexedDB'));
+      const req = indexedDB.open('eraSiege', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('music');
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const tx = req.result.transaction('music', mode), st = tx.objectStore('music');
+        const r = fn(st);
+        tx.oncomplete = () => resolve(r && r.result);
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  }
+  function useUserBlob(blob, name) {
+    if (userEl) { userEl.pause(); URL.revokeObjectURL(userEl.src); }
+    userEl = new Audio(URL.createObjectURL(blob));
+    userEl.loop = true; userEl.volume = settings.muted ? 0 : settings.music;
+    userName = name || 'your file';
+  }
+  function loadUserTrack() {
+    return idb('readonly', st => st.get('track')).then(rec => { if (rec && rec.blob) useUserBlob(rec.blob, rec.name); }).catch(() => {});
+  }
+  const userReady = loadUserTrack();
+
   function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 
   function ensure() {
@@ -42,6 +69,7 @@
     musicBus.gain.setTargetAtTime(settings.music * 0.5, t, 0.05);
     sfxBus.gain.setTargetAtTime(settings.sfx * 0.7, t, 0.03);
     for (const el of fileTracks) if (el) el.volume = settings.muted ? 0 : settings.music;
+    if (userEl) userEl.volume = settings.muted ? 0 : settings.music;
   }
 
   // Optional user-provided music: the server lists /audio/age1.mp3 … age5.mp3 if present.
@@ -225,6 +253,12 @@
 
   function startTheme(age, force) {
     if (!ac) return;
+    if (userEl) {
+      if (active) { const old = active; old.gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3); if (old.file) old.file.pause(); active = null; }
+      currentAge = age;
+      if (userEl.paused) userEl.play().catch(() => {});
+      return;
+    }
     if (!force && active && active.age === age) return;
     const t = ac.currentTime;
     if (active) {
@@ -310,13 +344,29 @@
     },
     stopMusic() {
       playing = false;
+      if (userEl) userEl.pause();
       if (active && ac) { active.gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3); if (active.file) active.file.pause(); }
       active = null; currentAge = -1;
     },
     set(key, val) { settings[key] = val; save(); applyVolumes(); },
     toggleMute() { settings.muted = !settings.muted; save(); applyVolumes(); return settings.muted; },
     usingFile(age) { return !!fileTracks[age]; },
-    get state() { return { ctx: ac ? ac.state : 'none', theme: active ? active.age : -1, file: !!(active && active.file), step: active ? active.step : 0 }; },
+    userTrackName() { return userEl ? userName : ''; },
+    userReady,
+    setUserFile(file) {
+      useUserBlob(file, file.name);
+      ensure();
+      const age = currentAge < 0 ? 0 : currentAge;
+      { playing = true; startTheme(age, true); if (!timer) timer = setInterval(schedule, 30); }
+      return idb('readwrite', st => st.put({ blob: file, name: file.name }, 'track')).catch(() => {});
+    },
+    clearUserFile() {
+      if (userEl) { userEl.pause(); URL.revokeObjectURL(userEl.src); }
+      userEl = null; userName = '';
+      if (ac && playing) startTheme(currentAge < 0 ? 0 : currentAge, true);
+      return idb('readwrite', st => st.delete('track')).catch(() => {});
+    },
+    get state() { return { ctx: ac ? ac.state : 'none', theme: active ? active.age : -1, file: !!(active && active.file), step: active ? active.step : 0, user: userEl ? { name: userName, playing: !userEl.paused } : null }; },
     sfx: SFX,
     themes: THEMES.map(t => t.name),
   };

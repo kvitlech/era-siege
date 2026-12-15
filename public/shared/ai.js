@@ -10,7 +10,7 @@
   const PROFILES = {
     easy:   { every: 30, evolveDelay: 400, turrets: 1, specialMin: 1, specialChance: 0.25, spendChance: 0.55, heavyBias: 0.10, upgrade: false, defend: false },
     normal: { every: 16, evolveDelay: 60,  turrets: 2, specialMin: 4, specialChance: 1.0,  spendChance: 0.9,  heavyBias: 0.22, upgrade: true,  defend: true },
-    hard:   { every: 8,  evolveDelay: 0,   turrets: 3, specialMin: 5, specialChance: 1.0,  spendChance: 1.0,  heavyBias: 0.3,  upgrade: true,  defend: true },
+    hard:   { every: 8,  evolveDelay: 0,   turrets: 4, specialMin: 5, specialChance: 1.0,  spendChance: 1.0,  heavyBias: 0.3,  upgrade: true,  defend: true },
   };
   const PATTERN = [0, 1, 0, 1, 0, 1, 2];
 
@@ -58,22 +58,38 @@
       // special ability
       if (me.sc <= 0 && (this.diff === 'easy' ? enemyNear : enemyCount) >= c.specialMin && R() < c.specialChance) out.push({ t: 'special' });
 
-      // turrets: buy, then upgrade to current age
-      const ts = S.turretStats(me.a);
-      const owned = me.tu.filter(a => a >= 0).length;
+      // turrets: unlock spots, buy one of the three types, replace outdated ones
       const reserve = S.unitStats(me.a, 0).cost * 3;
+      const owned = me.tu.filter(t => t >= 0).length;
       const pressured = enemyNear > 0 && threat > S.unitStats(me.a, 0).cost * 4;
       if ((pressured || owned === 0) && myCount >= 2) {
-        const empty = me.tu.indexOf(-1);
-        if (owned < c.turrets && empty >= 0 && gold >= ts.cost + reserve && R() < 0.7) {
-          out.push({ t: 'turret', slot: empty, a: 'buy' }); gold -= ts.cost;
+        const empty = me.tu.findIndex((t, i) => i < me.sl && t < 0);
+        const want = Math.min(c.turrets, S.SLOTS);
+        // preferred type: heavy when rich, long when comfortable, light otherwise
+        const pick = () => {
+          for (const k of this.diff === 'easy' ? [0] : [2, 1, 0]) {
+            const ts = S.turretStats(me.a, k);
+            if (gold >= ts.cost + reserve * (k === 0 ? 1 : 2)) return k;
+          }
+          return -1;
+        };
+        if (empty >= 0 && owned < want && R() < 0.7) {
+          const k = pick();
+          if (k >= 0) { out.push({ t: 'turret', slot: empty, a: 'buy', k }); gold -= S.turretStats(me.a, k).cost; }
+        } else if (empty < 0 && me.sl < want && gold >= S.slotCost(me.sl) + reserve * 2) {
+          out.push({ t: 'slot' }); gold -= S.slotCost(me.sl);
         } else if (c.upgrade) {
-          for (let k = 0; k < 3; k++) {
-            if (me.tu[k] >= 0 && me.tu[k] < me.a) {
-              const cost = S.turretUpgradeCost({ paid: me.tp[k] }, me.a);
-              if (gold >= cost + reserve) { out.push({ t: 'turret', slot: k, a: 'upgrade' }); gold -= cost; }
-              break;
+          // sell a turret from an older age and buy a current one in its place
+          for (let i = 0; i < me.sl; i++) {
+            const tt = me.tu[i];
+            if (tt < 0 || Math.floor(tt / 3) >= me.a) continue;
+            const kind = tt % 3, ts = S.turretStats(me.a, kind);
+            const refund = Math.floor(me.tp[i] * 0.5);
+            if (gold + refund >= ts.cost + reserve) {
+              out.push({ t: 'turret', slot: i, a: 'sell' }, { t: 'turret', slot: i, a: 'buy', k: kind });
+              gold += refund - ts.cost;
             }
+            break;
           }
         }
       }

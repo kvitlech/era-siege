@@ -86,8 +86,23 @@
     m.addEventListener('input', () => AU.set('music', +m.value));
     s.addEventListener('input', () => { AU.set('sfx', +s.value); AU.sfx.click(); });
     c.addEventListener('change', () => { AU.set('muted', c.checked); syncMute(); });
-    const files = [0, 1, 2, 3, 4].filter(i => AU.usingFile(i)).map(i => 'age' + (i + 1) + '.mp3');
-    $('musicInfo').textContent = files.length ? 'Custom music in use: ' + files.join(', ') : 'Music is generated live for each age. Drop age1.mp3 … age5.mp3 into public/audio/ to use your own.';
+    const info = () => {
+      const mine = AU.userTrackName();
+      const files = [0, 1, 2, 3, 4].filter(i => AU.usingFile(i)).map(i => 'age' + (i + 1) + '.mp3');
+      $('musicInfo').textContent = mine ? 'Now playing your file: ' + mine
+        : files.length ? 'Server music in use: ' + files.join(', ')
+        : 'Playing the built-in music (a new theme for each age).';
+      $('btnBuiltinMusic').classList.toggle('hidden', !mine);
+    };
+    info();
+    $('btnPickMusic').addEventListener('click', () => $('musicFile').click());
+    $('musicFile').addEventListener('change', () => {
+      const f = $('musicFile').files[0];
+      if (!f) return;
+      if (!/^audio\//.test(f.type) && !/\.(mp3|ogg|wav|m4a|aac|flac|opus)$/i.test(f.name)) { $('musicInfo').textContent = 'That file is not an audio file.'; return; }
+      AU.setUserFile(f).then(info); info();
+    });
+    $('btnBuiltinMusic').addEventListener('click', () => { AU.clearUserFile().then(info); info(); });
   }
   function openSettings() { AU.unlock(); openModal('Sound', 'tplSettings', [{ label: 'Done', cls: 'big' }], bindSettings); }
   function syncMute() { $('btnMute').textContent = AU.settings.muted ? '🔇' : '🔊'; }

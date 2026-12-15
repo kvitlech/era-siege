@@ -97,23 +97,29 @@ kbd { font: bold 10px var(--font); background: rgba(0, 0, 0, 0.45); border: 1px 
 .qbar { height: 7px; background: rgba(0, 0, 0, 0.6); border-radius: 4px; overflow: hidden; }
 .qbar .fill { height: 100%; width: 0; background: linear-gradient(90deg, #6fd06a, #c8f07a); }
 .turrets { display: flex; gap: 6px; }
-.tslot { position: relative; width: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 3px; gap: 1px; }
+.tslot { position: relative; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 3px; gap: 1px; }
 .tslot .ticon { height: 30px; font-size: 22px; line-height: 30px; color: var(--dim); }
 .tslot .ticon canvas { width: 30px; height: 30px; }
 .tslot .tlabel { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .tslot .tcost { font-size: 11px; color: var(--gold); min-height: 13px; }
-.tslot.upg { border-color: #7ae07a; }
 #btnSpecial { position: relative; width: 108px; display: flex; flex-direction: column; justify-content: center; gap: 2px; overflow: hidden; background: conic-gradient(rgba(0, 0, 0, 0.6) var(--cd, 0deg), transparent 0), linear-gradient(#a8452a, #5a1e10); }
 #btnSpecial .sname { font-size: 12px; }
 #btnSpecial .scd { font-size: 17px; font-weight: 900; }
 #btnSpecial.ready { border-color: #ffd080; animation: glow2 0.8s infinite alternate; }
 @keyframes glow2 { to { box-shadow: 0 0 16px #ff9a4a; } }
 
-#turretMenu { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 2px solid var(--age); border-radius: 10px; padding: 8px; min-width: 190px; }
-#turretMenu button { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; text-align: left; }
-#turretMenu small { color: var(--gold); }
+#turretMenu { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 2px solid var(--age); border-radius: 10px; padding: 8px; min-width: 230px; max-width: 94vw; }
+#turretMenu button { display: flex; gap: 10px; align-items: center; text-align: left; }
+#turretMenu .mic canvas { width: 34px; height: 34px; display: block; }
+#turretMenu .mtx { display: flex; flex-direction: column; flex: 1; }
+#turretMenu .mtx i { font-style: normal; font-weight: normal; font-size: 11px; color: var(--dim); }
+#turretMenu small { color: var(--gold); white-space: nowrap; }
+.tslot.locked { opacity: 0.75; border-style: dashed; }
+.tslot.old { border-color: #e0a040; }
+.mymusic { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--edge); }
+.row.left { justify-content: flex-start; margin-top: 8px; }
 
-#chatLog { position: absolute; left: 10px; top: 64px; width: min(360px, 45vw); display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+#chatLog { position: absolute; left: 10px; top: 92px; width: min(360px, 45vw); display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
 .cm { background: rgba(0, 0, 0, 0.55); padding: 4px 8px; border-radius: 6px; font-size: 13px; transition: opacity 1s; overflow-wrap: anywhere; user-select: text; }
 .cm.old { opacity: 0; }
 .cm.sys { color: #ffd08a; font-style: italic; }
@@ -163,7 +169,7 @@ kbd { font: bold 10px var(--font); background: rgba(0, 0, 0, 0.45); border: 1px 
   .ubtn { width: 82px; }
   .queue { width: 128px; }
   .qs { width: 23px; }
-  .tslot { width: 60px; }
+  .tslot { width: 54px; }
   #btnSpecial { width: 92px; }
   #hudBottom kbd { display: none; }
 }
@@ -171,7 +177,7 @@ kbd { font: bold 10px var(--font); background: rgba(0, 0, 0, 0.45); border: 1px 
   .ubtn { width: 70px; } .ubtn .uname { font-size: 10px; }
   .ubtn .uicon, .ubtn .uicon canvas { height: 34px; width: 34px; }
   .queue { width: 104px; } .qs { width: 18px; height: 24px; } .qs canvas { width: 18px; height: 18px; }
-  .tslot { width: 52px; } .tslot .tlabel { display: none; }
+  .tslot { width: 46px; } .tslot .tlabel { display: none; }
   .res { width: 116px; } #btnEvolve { font-size: 11px; }
   #btnSpecial { width: 80px; }
   #hudTop { grid-template-columns: minmax(70px, 1fr) minmax(220px, 2.6fr) minmax(70px, 1fr) auto; }

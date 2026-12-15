@@ -27,7 +27,7 @@ Endpoints: `GET /healthz` (JSON status for Render), `GET /ping` (plain `ok` for 
 - **Gold** trickles in slowly and comes from kills. Spend it on units and turrets.
 - **XP** comes from kills and damage dealt. Spend it to **evolve**: Stone Age → Medieval → Renaissance → Modern → Future. Each age unlocks new units, a new turret, a new special ability and a base with more HP.
 - Every age has three units: **melee**, **ranged** and **heavy**, each with its own cost, HP, damage, range, speed and training time. Up to 5 units can wait in the training queue.
-- **Turrets:** your base has 3 slots. Buy a turret of your current age, upgrade older turrets to your current age, or sell one for half of what you paid.
+- **Turrets:** your base has 4 turret spots. The first is open; the other three are unlocked with gold (300 / 1200 / 4000). Each age offers 3 turret types — fast and cheap, long range, or heavy splash. Sell a turret for half its price to replace it with a newer one.
 - **Special ability** (one per age, 75 s cooldown): Meteor Shower, Arrow Rain, Cannon Barrage, Airstrike, Orbital Laser. It targets the enemy army.
 - **Win** by destroying the enemy base. From 11:00 the **Siege Storm** starts: both bases crumble at a growing rate, faster for whoever has been pushed back into their own half, so every match ends — typically in 8–15 minutes.
 - Online, both players see their own base on the left in blue.
@@ -39,7 +39,8 @@ Endpoints: `GET /healthz` (JSON status for Render), `GET /ping` (plain `ok` for 
 | `1` `2` `3` | Train melee / ranged / heavy |
 | `E` | Evolve to the next age |
 | `Q` | Use the special ability |
-| `Z` `X` `C` | Buy or upgrade turret slot 1 / 2 / 3 (hold `Shift` to sell) |
+| `Z` `X` `C` `V` | Open turret spot 1–4 (build, unlock or sell) |
+| `←` `→` or `A` `D` | Scroll the battlefield (you can also drag it or click the minimap) |
 | `Enter` | Chat (quick emotes are in the chat box) |
 | `M` | Mute |
 | `Esc` | Menu (pauses vs AI) |
@@ -55,7 +56,11 @@ Everything is also clickable / tappable. On tablets, play in landscape.
 
 ## Custom music
 
-Each age has its own generated looping theme that changes when you evolve. To use your own music instead, drop files named
+Each age has its own generated looping theme that changes when you evolve.
+
+**Play a file from your own device:** open **Sound settings** (lobby) or **☰ → Sound** (in game), click **Play a music file from this device** and pick an audio file. It plays in your browser only, is never uploaded, and is remembered next time. **Use built-in music** switches back.
+
+**Ship music with the game for everyone:** drop files named
 
 ```
 public/audio/age1.mp3   (Stone Age)

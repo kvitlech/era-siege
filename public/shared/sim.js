@@ -36,8 +36,21 @@
     ['Commando', 'Rifleman', 'Tank'],
     ['Blade Droid', 'Plasma Trooper', 'Titan Mech'],
   ];
-  const TURRET_NAMES = ['Rock Thrower', 'Ballista', 'Swivel Gun', 'Machine Gun Nest', 'Ion Cannon'];
-  const TURRET = { cost: 110, dmg: 9, cd: 1.1, range: 270 };
+  // Three turret types per age: light (fast, cheap), long (reach) and heavy (splash).
+  const TURRET_NAMES = [
+    ['Sling Post', 'Spear Launcher', 'Boulder Catapult'],
+    ['Crossbow Perch', 'Ballista', 'Fire Pot Hurler'],
+    ['Swivel Gun', 'Long Culverin', 'Mortar'],
+    ['Machine Gun Nest', 'Sniper Post', 'Rocket Pod'],
+    ['Pulse Blaster', 'Rail Lance', 'Plasma Mortar'],
+  ];
+  const TURRET_KINDS = [
+    { key: 'light', cost: 100, dmg: 6,  cd: 0.75, range: 260, splash: 0 },
+    { key: 'long',  cost: 180, dmg: 13, cd: 1.3,  range: 380, splash: 0 },
+    { key: 'heavy', cost: 320, dmg: 30, cd: 2.4,  range: 250, splash: 50 },
+  ];
+  const SLOT_COST = [0, 300, 1200, 4000];   // turret spots 2-4 are bought
+  const SLOTS = 4;
   const SPECIAL_NAMES = ['Meteor Shower', 'Arrow Rain', 'Cannon Barrage', 'Airstrike', 'Orbital Laser'];
   const SPECIAL_CD = 75;              // seconds
   const SPECIAL_FIRST = 45;
@@ -64,15 +77,17 @@
     }
   }
   function unitStats(age, kind) { return UNIT_STATS[age * 3 + kind]; }
-  function turretStats(age) {
+  function turretStats(age, kind) {
+    kind = kind | 0;
+    const b = TURRET_KINDS[kind];
     return {
-      age, name: TURRET_NAMES[age],
-      cost: Math.round(TURRET.cost * pow(AGE_COST + 0.15, age)),
-      dmg: Math.round(TURRET.dmg * pow(AGE_STAT, age) * 10) / 10,
-      cd: TURRET.cd, range: TURRET.range + 15 * age,
+      type: age * 3 + kind, age, kind, key: b.key, name: TURRET_NAMES[age][kind],
+      cost: Math.round(b.cost * pow(AGE_COST + 0.15, age)),
+      dmg: Math.round(b.dmg * pow(AGE_STAT, age) * 10) / 10,
+      cd: b.cd, range: b.range + 15 * age, splash: b.splash,
     };
   }
-  function turretUpgradeCost(t, age) { return Math.max(0, turretStats(age).cost - Math.floor(t.paid * 0.5)); }
+  function slotCost(i) { return SLOT_COST[i] || 0; }
   function killGold(st) { return Math.round(st.cost * 1.3); }
   function killXp(st) { return Math.round(st.cost * 2.2); }
   function passiveGold(age) { return 1.4 * pow(AGE_COST, age); }   // per second
@@ -87,7 +102,7 @@
   function mkPlayer() {
     return {
       gold: START_GOLD, xp: 0, age: 0, hp: BASE_HP[0], maxHp: BASE_HP[0],
-      queue: [], qProg: 0, turrets: [null, null, null],
+      queue: [], qProg: 0, turrets: [null, null, null, null], slots: 1,
       specialCd: SPECIAL_FIRST, kills: 0, spent: 0, score: 0,
     };
   }
@@ -135,25 +150,26 @@
           this.events.push(['evolve', side, p.age]);
           return true;
         }
+        case 'slot': {   // unlock the next turret spot
+          if (p.slots >= SLOTS) return false;
+          const c = slotCost(p.slots);
+          if (p.gold < c) return false;
+          p.gold -= c; p.spent += c;
+          p.slots++;
+          this.events.push(['slot', side, p.slots - 1]);
+          return true;
+        }
         case 'turret': {
           const s = inp.slot | 0;
-          if (s < 0 || s > 2) return false;
+          if (s < 0 || s >= p.slots) return false;
           const t = p.turrets[s];
           if (inp.a === 'buy') {
-            if (t) return false;
-            const ts = turretStats(p.age);
+            const kind = inp.k | 0;
+            if (t || kind < 0 || kind > 2) return false;
+            const ts = turretStats(p.age, kind);
             if (p.gold < ts.cost) return false;
             p.gold -= ts.cost; p.spent += ts.cost;
-            p.turrets[s] = { age: p.age, cd: 0.5, paid: ts.cost };
-            this.events.push(['tbuy', side, s]);
-            return true;
-          }
-          if (inp.a === 'upgrade') {
-            if (!t || t.age >= p.age) return false;
-            const c = turretUpgradeCost(t, p.age);
-            if (p.gold < c) return false;
-            p.gold -= c; p.spent += c;
-            p.turrets[s] = { age: p.age, cd: 0.5, paid: turretStats(p.age).cost };
+            p.turrets[s] = { age: p.age, kind, cd: 0.5, paid: ts.cost };
             this.events.push(['tbuy', side, s]);
             return true;
           }
@@ -369,19 +385,20 @@
       for (let s = 0; s < 2; s++) {
         const p = this.players[s];
         const foe = sides[1 - s];
-        if (!foe.length) { for (const t of p.turrets) if (t && t.cd > 0) t.cd -= DT; continue; }
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < SLOTS; k++) {
           const t = p.turrets[k];
           if (!t) continue;
-          const e = foe.find(f => f.hp > 0);
-          if (!e) { t.cd -= DT; continue; }
           t.cd -= DT;
-          const ts = turretStats(t.age);
-          if (t.cd <= 0 && Math.abs(e.x - BASE_FRONT[s]) <= ts.range) {
-            t.cd = ts.cd;
-            this.events.push(['tshot', s, k, t.age, Math.round(e.x)]);
-            this.damageUnit(e, ts.dmg, s);
-          }
+          if (t.cd > 0) continue;
+          const e = foe.find(f => f.hp > 0);
+          if (!e) continue;
+          const ts = turretStats(t.age, t.kind);
+          if (Math.abs(e.x - BASE_FRONT[s]) > ts.range) continue;
+          t.cd = ts.cd;
+          this.events.push(['tshot', s, k, ts.type, Math.round(e.x)]);
+          if (ts.splash) {
+            for (const f of foe) if (f.hp > 0 && Math.abs(f.x - e.x) <= ts.splash + f.st.w) this.damageUnit(f, f === e ? ts.dmg : ts.dmg * 0.6, s);
+          } else this.damageUnit(e, ts.dmg, s);
         }
       }
 
@@ -425,7 +442,8 @@
           g: Math.floor(p.gold), xp: Math.floor(p.xp), a: p.age,
           hp: Math.ceil(p.hp), mhp: p.maxHp,
           q: p.queue.slice(), qp: Math.round(p.qProg * 100) / 100,
-          tu: p.turrets.map(t => (t ? t.age : -1)),
+          tu: p.turrets.map(t => (t ? t.age * 3 + t.kind : -1)),
+          sl: p.slots,
           tp: p.turrets.map(t => (t ? t.paid : 0)),
           sc: Math.ceil(p.specialCd * 10) / 10, k: p.kills,
         })),
@@ -442,7 +460,7 @@
 
   return {
     Sim, TICK_RATE, HANDICAP, DT, WORLD_W, BASE_X, BASE_FRONT, SPAWN_X, DIR, QUEUE_MAX,
-    AGES, EVOLVE_XP, BASE_HP, UNIT_STATS, SPECIAL_NAMES, SPECIAL_CD, TURRET_NAMES, FURY_START,
-    unitStats, turretStats, turretUpgradeCost, evolveCost, killGold, killXp, passiveGold,
+    AGES, EVOLVE_XP, BASE_HP, UNIT_STATS, SPECIAL_NAMES, SPECIAL_CD, TURRET_NAMES, FURY_START, SLOTS, SLOT_COST,
+    unitStats, turretStats, slotCost, evolveCost, killGold, killXp, passiveGold,
   };
 });
