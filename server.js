@@ -28,11 +28,11 @@ let quickQueue = [];                 // socket ids waiting for quick match
 app.disable('x-powered-by');
 app.get('/healthz', (req, res) => res.json({ ok: true, uptime: Math.round((Date.now() - startedAt) / 1000), rooms: rooms.size, players: io.engine.clientsCount }));
 app.get('/ping', (req, res) => res.type('text').send('ok'));
-// Lists custom music files (age1.mp3 … age5.mp3) dropped into public/audio/.
+// Lists music files dropped into public/audio/: music.mp3 (all ages) and age1.mp3 … age5.mp3.
 app.get('/audio/tracks.json', (req, res) => {
   fs.readdir(path.join(__dirname, 'public', 'audio'), (err, files) => {
     res.set('Cache-Control', 'no-store');
-    res.json(err ? [] : files.filter(f => /^age[1-5]\.(mp3|ogg|m4a)$/i.test(f)).sort());
+    res.json(err ? [] : files.filter(f => /^(age[1-5]|music)\.(mp3|ogg|m4a)$/i.test(f)).sort());
   });
 });
 app.use(express.static(path.join(__dirname, 'public'), {

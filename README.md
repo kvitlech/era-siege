@@ -60,7 +60,7 @@ Each age has its own generated looping theme that changes when you evolve.
 
 **Play a file from your own device:** open **Sound settings** (lobby) or **☰ → Sound** (in game), click **Play a music file from this device** and pick an audio file. It plays in your browser only, is never uploaded, and is remembered next time. **Use built-in music** switches back.
 
-**Ship music with the game for everyone:** drop files named
+**Ship music with the game for everyone:** put `music.mp3` in `public/audio/` to play one track through the whole match, or use one file per age named
 
 ```
 public/audio/age1.mp3   (Stone Age)

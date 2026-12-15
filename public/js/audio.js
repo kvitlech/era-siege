@@ -72,20 +72,20 @@
     if (userEl) userEl.volume = settings.muted ? 0 : settings.music;
   }
 
-  // Optional user-provided music: the server lists /audio/age1.mp3 … age5.mp3 if present.
+  // Optional music shipped with the game: the server lists public/audio/music.mp3 and age1.mp3 … age5.mp3 if present.
   function checkFiles() {
     if (filesChecked) return;
     filesChecked = true;
     fetch('audio/tracks.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : [])).then(list => {
+      const mk = (name) => { const el = new Audio('audio/' + name); el.loop = true; el.preload = 'auto'; el.volume = settings.muted ? 0 : settings.music; return el; };
+      // music.mp3 plays through every age; age1.mp3 … age5.mp3 override single ages
+      const all = (list || []).find(n => /^music\.(mp3|ogg|m4a)$/i.test(n));
+      if (all) { const el = mk(all); for (let i = 0; i < 5; i++) fileTracks[i] = el; }
       for (const name of list || []) {
         const m = /^age([1-5])\.(mp3|ogg|m4a)$/i.exec(name);
-        if (!m) continue;
-        const i = +m[1] - 1;
-        const el = new Audio('audio/' + name);
-        el.loop = true; el.preload = 'auto'; el.volume = settings.muted ? 0 : settings.music;
-        fileTracks[i] = el;
-        if (currentAge === i && playing) startTheme(i, true);
+        if (m) fileTracks[+m[1] - 1] = mk(name);
       }
+      if (playing && currentAge >= 0 && fileTracks[currentAge]) startTheme(currentAge, true);
     }).catch(() => { /* offline: use generated themes */ });
   }
 
@@ -260,6 +260,8 @@
       return;
     }
     if (!force && active && active.age === age) return;
+    // the same file covers the new age too (music.mp3): keep it playing without a restart
+    if (active && active.file && fileTracks[age] === active.file && !active.file.paused) { active.age = age; return; }
     const t = ac.currentTime;
     if (active) {
       const old = active;

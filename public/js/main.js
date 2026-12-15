@@ -88,9 +88,9 @@
     c.addEventListener('change', () => { AU.set('muted', c.checked); syncMute(); });
     const info = () => {
       const mine = AU.userTrackName();
-      const files = [0, 1, 2, 3, 4].filter(i => AU.usingFile(i)).map(i => 'age' + (i + 1) + '.mp3');
+      const files = [0, 1, 2, 3, 4].filter(i => AU.usingFile(i)).map(i => S.AGES[i]);
       $('musicInfo').textContent = mine ? 'Now playing your file: ' + mine
-        : files.length ? 'Server music in use: ' + files.join(', ')
+        : files.length ? 'Music from the game\'s audio folder is playing (' + files.join(', ') + ').'
         : 'Playing the built-in music (a new theme for each age).';
       $('btnBuiltinMusic').classList.toggle('hidden', !mine);
     };
